@@ -79,3 +79,7 @@ bd.db
 *.gate.lock*
 last_pull
 dolt-server-config.yaml
+
+# Added by bd (missing required patterns)
+http_target.json
+http_local_metadata.json
