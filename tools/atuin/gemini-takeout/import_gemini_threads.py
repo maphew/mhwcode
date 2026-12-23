@@ -4,14 +4,13 @@
 # dependencies = []
 # ///
 # License: MIT - Copyright (c) 2026 matt wilkie
-"""Idempotent Google Takeout My Activity (Gemini Apps & AI Mode) -> Atuin threads ingestor.
+"""Import Google Takeout Gemini Apps and AI Mode history into Atuin threads.
 
-Scans a synced Google Takeout folder for `takeout-*.zip` archives (or ingests a
-single `.zip` / raw `MyActivity.json` via `--file`), converts Gemini Apps and
-Google AI Mode activity entries into Atuin `PushedMessage` NDJSON payloads,
-deduplicates locally in SQLite, and pushes new turns via `atuin threads push`.
+Scans a folder of `takeout-*.zip` archives (or a single `.zip` / `MyActivity.json`
+via `--file`), converts responses to Markdown, tracks imported turns in SQLite so
+re-runs only push new entries, and pushes them with `atuin threads push`.
 
-Uses only the Python 3.11+ standard library. No third-party packages required.
+Uses only the Python 3.11+ standard library.
 """
 
 from __future__ import annotations
@@ -2180,100 +2179,100 @@ def _positive_int(value: str) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="Ingest Google Takeout My Activity (Gemini Apps & AI Mode) into Atuin threads."
+        description="Import Google Takeout Gemini Apps and AI Mode history into Atuin threads."
     )
     parser.add_argument(
         "--watch-dir",
         type=Path,
         default=default_watch_dir(),
-        help="Directory containing takeout-*.zip archives (default: %(default)s)",
+        help="Folder containing takeout-*.zip archives (default: %(default)s)",
     )
     parser.add_argument(
         "--file",
         type=Path,
         default=None,
-        help="Ingest a single .zip or MyActivity.json file directly (overrides --watch-dir)",
+        help="Import a single .zip or MyActivity.json file instead of scanning --watch-dir",
     )
     parser.add_argument(
         "--state-db",
         type=Path,
         default=default_state_db(),
-        help="Path to SQLite state database (default: %(default)s)",
+        help="SQLite file tracking what has been imported (default: %(default)s)",
     )
     parser.add_argument(
         "--log-dir",
         type=Path,
         default=None,
-        help="Directory for rotating ingest.log (default: <state-db-dir>/logs)",
+        help="Folder for rotating ingest.log (default: <state-db-dir>/logs)",
     )
     parser.add_argument(
         "--no-log-file",
         action="store_true",
-        help="Disable writing rotating log file",
+        help="Do not write a log file",
     )
     parser.add_argument(
         "--harness",
         default=os.environ.get("ATUIN_GEMINI_HARNESS", DEFAULT_HARNESS),
-        help="Atuin --harness value for pushes (default: %(default)s)",
+        help="Atuin --harness value for pushed threads (default: %(default)s)",
     )
     parser.add_argument(
         "--grouping",
         choices=("auto", "day", "turn"),
         default=os.environ.get("ATUIN_GEMINI_GROUPING", DEFAULT_GROUPING),
-        help="Thread grouping strategy (default: %(default)s)",
+        help="How to group turns into threads (default: %(default)s)",
     )
     parser.add_argument(
         "--sources",
         choices=("all", "gemini-apps", "ai-mode"),
         default=os.environ.get("ATUIN_GEMINI_SOURCES", DEFAULT_SOURCES),
-        help="My Activity sources to ingest (default: %(default)s)",
+        help="Activity sources to import (default: %(default)s)",
     )
     parser.add_argument(
         "--atuin-bin",
         default=os.environ.get("ATUIN_BIN", "atuin"),
-        help="Path or command name for atuin CLI (default: %(default)s)",
+        help="Path or command name for the atuin CLI (default: %(default)s)",
     )
     parser.add_argument(
         "--dry-run",
         action="store_true",
-        help="Parse and deduplicate without mutating state.db, writing logs, or calling atuin",
+        help="Preview what would be imported without changing state.db, logs, or Atuin",
     )
     parser.add_argument(
         "--limit",
         type=_positive_int,
         default=None,
-        help="Maximum number of unpushed entries to process in this run",
+        help="Import at most N new entries in this run",
     )
     parser.add_argument(
         "--force",
         action="store_true",
-        help="Re-inspect archives already marked complete in processed_archives",
+        help="Re-scan archives that were already processed",
     )
     parser.add_argument(
         "--repush",
         action="store_true",
-        help="Ignore pushed_entries deduplication and rely on Atuin's message id dedup",
+        help="Ignore local dedup state and push again (Atuin still deduplicates by message ID)",
     )
     parser.add_argument(
         "--mark-seen",
         action="store_true",
-        help="Record entries as seen in state.db (pushed_entries and pushed_sources) without calling atuin",
+        help="Mark entries as imported in state.db without calling atuin",
     )
     parser.add_argument(
         "--status",
         action="store_true",
-        help="Inspect watch directory and state.db read-only without modifying state or calling atuin",
+        help="Show archive counts and import status without changing anything",
     )
     parser.add_argument(
         "--json",
         action="store_true",
-        help="Emit one structured JSON object to stdout (logs remain on stderr)",
+        help="Print a JSON summary to stdout (logs stay on stderr)",
     )
     parser.add_argument(
         "--verbose",
         "-v",
         action="store_true",
-        help="Emit INFO progress logs to stderr",
+        help="Show progress logs on stderr",
     )
     return parser
 

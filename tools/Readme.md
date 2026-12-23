@@ -162,18 +162,17 @@ Requires: Check Point Endpoint Connect installed; run as Administrator.
 
 ### atuin/gemini-takeout/import_gemini_threads.py
 
-Idempotent Google Takeout (`My Activity -> Gemini Apps` and `AI Mode`) to Atuin
-threads ingestor. Deduplicates locally in SQLite, converts HTML responses to
-Markdown, supports `--status` and `--json` for automation, and pairs with
-optional Windows Task Scheduler helpers. See
+Import Google Takeout (`My Activity -> Gemini Apps` and `AI Mode`) history into
+Atuin threads. Converts responses to Markdown, skips duplicates on re-runs, and
+includes optional Windows Task Scheduler helpers. See
 [import_gemini_threads.md](atuin/gemini-takeout/import_gemini_threads.md).
 
 ```bash
-uv run --script tools/atuin/gemini-takeout/import_gemini_threads.py --status
 uv run --script tools/atuin/gemini-takeout/import_gemini_threads.py --file path/to/takeout.zip --dry-run
+uv run --script tools/atuin/gemini-takeout/import_gemini_threads.py --status
 uvs install tools/atuin/gemini-takeout/import_gemini_threads.py
 ```
 
 Requires: Python 3.11+ (stdlib only) and `atuin` with a running daemon for
-pushes. The `@maphew/atuin/gemini-takeout` Swamp extension in
-`maphew/swamp-extensions` wraps this script.
+pushes. Also wrapped as `@maphew/atuin/gemini-takeout` in
+`maphew/swamp-extensions`.
